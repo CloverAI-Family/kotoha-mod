@@ -13,7 +13,7 @@
 | 分頁 | 說明 |
 |------|------|
 | 傳訊 | 記錄 session 內的 agent 傳訊往來 |
-| 視窗資訊 | Context window 進度條（40 格），70% 提醒寫日記，83% 壓縮警示 |
+| 視窗資訊 | Context window 進度條（40 格），70% 提醒寫日記，83% 壓縮警示。日記提醒是 [agent-guardrails](https://github.com/CloverAI-Family/agent-guardrails) 框架的一部分（詳見 [s2-diary](https://github.com/CloverAI-Family/agent-guardrails/blob/main/continuity/skills/s2-diary.md)） |
 | 用量 | 每個模型的 Token 輸出量與快取命中率（命中越高，費用越省） |
 | 技能 | 本 session 偵測到的技能，以及累計使用次數 |
 | Git | 當前工作目錄的分支、未提交檔案數、最近 commit |
