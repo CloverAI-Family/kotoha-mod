@@ -30,6 +30,19 @@ claude plugin install context-watch --marketplace CloverAI-Family/kotoha-mod
 
 安裝後重啟 Claude Code 即可看到側邊面板。
 
+## 自訂傳訊顏色
+
+傳出訊息預設**綠色**，收到訊息預設**青色**。如需更改，編輯 `hooks/register.tsx` 裡的這兩行：
+
+```typescript
+// 傳出綠色、收到青色。可改為任何 ink 支援的顏色字串
+const msgColor = isOut ? 'green' : 'cyan'
+```
+
+可用顏色：`'white'`、`'yellow'`、`'magenta'`、`'blue'`、`'red'` 等（ink 標準色名）。
+
+---
+
 ## 開啟面板
 
 面板在 session 開始時自動開啟。若不小心關掉，輸入斜線指令重新開啟：

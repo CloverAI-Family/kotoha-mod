@@ -282,7 +282,10 @@ export const register: Register = on => {
                 {visibleMsgs.map((m, i) => {
                   const idx = offset + i
                   const isOpen = expandedIdxs.includes(idx)
-                  const arrow = m.direction === 'out' ? '→' : '←'
+                  const isOut = m.direction === 'out'
+                  const arrow = isOut ? '→' : '←'
+                  // 傳出綠色、收到青色。可改為任何 ink 支援的顏色字串（'white'、'yellow'、'magenta' 等）
+                  const msgColor = isOut ? 'green' : 'cyan'
                   const label = `${arrow} ${m.peer}`
                   return (
                     <Box key={String(idx)} flexDirection="column">
@@ -294,11 +297,11 @@ export const register: Register = on => {
                           )
                         }}
                       >
-                        {isOpen ? '▼' : '▶'} {label}：{isOpen ? '' : shortText(m.text)}
+                        <Text color={msgColor}>{isOpen ? '▼' : '▶'} {label}：{isOpen ? '' : shortText(m.text)}</Text>
                       </Button>
                       {isOpen && (
                         <Box paddingLeft={2}>
-                          <Text dimColor>{m.text}</Text>
+                          <Text color={msgColor}>{m.text}</Text>
                         </Box>
                       )}
                     </Box>
