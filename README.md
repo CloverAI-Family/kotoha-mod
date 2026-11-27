@@ -25,13 +25,7 @@
 ## 安裝
 
 ```bash
-claude plugin install CloverAI-Family/kotoha-mod
-```
-
-或手動下載後：
-
-```bash
-claude plugin install ./kotoha-mod
+claude plugin install context-watch --marketplace CloverAI-Family/kotoha-mod
 ```
 
 安裝後重啟 Claude Code 即可看到側邊面板。
