@@ -43,6 +43,7 @@ declare module 'claude-code' {
       skillCounts: Shaped<Record<string, number>>
       sessionSkills: Shaped<string[]>
       gitState: Shaped<GitState>
+      notified70: Shaped<boolean>
     }
   }
 }

@@ -58,6 +58,12 @@ const gitState = atom(
   { shape: 'gitState-1' },
 )
 
+const notified70 = atom(
+  { plugin: 'context-watch', key: 'notified70' } as const,
+  false,
+  { shape: 'notified70-1' },
+)
+
 const SKILL_SIGNALS: Array<[string, string]> = [
   ['記憶/s2-diary', 's2-diary'],
   ['記憶/s4-compress', 's4-compress'],
@@ -144,6 +150,15 @@ export const register: Register = (on, options) => {
   on('session.measure', async ($, e, next) => {
     const { percent, tokens, window } = e.context
     await update($, ctx, () => ({ percent, tokens, window }))
+    const pct = percent ?? 0
+    const wasNotified = await read($, notified70)
+    if (pct >= 70 && !wasNotified) {
+      $.ui.toast('📝 Context 70%，可以考慮寫日記了')
+      try { await $.ui.notify('Context 70%，可以考慮寫日記了', { title: 'Context Watch' }) } catch {}
+      await update($, notified70, () => true)
+    } else if (pct < 70 && wasNotified) {
+      await update($, notified70, () => false)
+    }
     return next(e)
   })
 
@@ -298,7 +313,7 @@ export const register: Register = (on, options) => {
                           )
                         }}
                       >
-                        <Text color={msgColor}>{isOpen ? '▼' : '▶'} {label}：{isOpen ? '' : shortText(m.text)}</Text>
+                        <Text><Text>{isOpen ? '▼' : '▶'} </Text><Text color={msgColor}>{label}：{isOpen ? '' : shortText(m.text)}</Text></Text>
                       </Button>
                       {isOpen && (
                         <Box paddingLeft={2}>
@@ -432,8 +447,6 @@ export const register: Register = (on, options) => {
                     </Box>
                   )
                 })}
-                <Text> </Text>
-                <Text bold dimColor>累計使用次數</Text>
                 <Text> </Text>
                 <Text bold dimColor>累計使用次數</Text>
                 {Object.keys(counts).length === 0 ? (
