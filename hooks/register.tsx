@@ -74,7 +74,7 @@ function shortCwd(cwd: string): string {
 async function updateGit($: any, cwd: string) {
   const [branchRes, statusRes, logRes] = await Promise.all([
     $.process.run(['git', 'branch', '--show-current'], { cwd }),
-    $.process.run(['git', 'status', '--short'], { cwd }),
+    $.process.run(['git', '-c', 'core.quotepath=false', 'status', '--short'], { cwd }),
     $.process.run(['git', 'log', '--oneline', '-5'], { cwd }),
   ])
   const branch = branchRes.exitCode === 0 ? branchRes.stdout.trim() : '—'
