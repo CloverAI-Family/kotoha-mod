@@ -121,12 +121,16 @@ function skillCategory(id: string): string {
 export const register: Register = (on, options) => {
   const outColor = (options?.outColor as string) || 'green'
   const inColor = (options?.inColor as string) || 'cyan'
+  const memberName = (options?.memberName as string) || ''
   on('session.start', async ($, e, next) => {
     void $.ui.open({ id: PANE, title: 'Context Watch' })
     void $.command.register({ name: 'cw', description: '重新開啟 Context Watch 面板' })
     await update($, sessionInfo, () => ({ cwd: e.cwd, startedAt: Date.now() }))
     await update($, sessionSkills, () => [])
     await update($, usageLog, () => [])
+    if (memberName) {
+      await $.store.set(`member:${memberName}`, { name: memberName, startedAt: Date.now(), cwd: e.cwd })
+    }
     try {
       const gitCwd = e.cwd
       const [branchRes, statusRes, logRes] = await Promise.all([
@@ -287,6 +291,13 @@ export const register: Register = (on, options) => {
           >
             <Text color="cyan">{currentTab === 'git' ? '▸ Git' : 'Git'}</Text>
           </Button>
+          <Text>  </Text>
+          <Button
+            key="tab-members"
+            onPress={async () => { await update($, tab, () => 'members') }}
+          >
+            <Text color="cyan">{currentTab === 'members' ? '▸ 成員' : '成員'}</Text>
+          </Button>
         </Box>
 
         {/* 傳訊分頁 */}
@@ -429,6 +440,38 @@ export const register: Register = (on, options) => {
                   <Text key={String(i)} dimColor>{line.slice(0, 42)}</Text>
                 ))
             }
+          </Box>
+        )}
+
+        {/* 成員分頁 */}
+        {currentTab === 'members' && (
+          <Box flexDirection="column">
+            <Text bold dimColor>成員狀態（$.store）</Text>
+            <Text> </Text>
+            {await (async () => {
+              const keys = await $.store.keys()
+              const memberKeys = keys.filter(k => k.startsWith('member:'))
+              if (memberKeys.length === 0) {
+                return <Text dimColor>尚無成員記錄（需設定 memberName）</Text>
+              }
+              return (
+                <Box flexDirection="column">
+                  {await Promise.all(memberKeys.map(async k => {
+                    const v = await $.store.get(k) as { name: string; startedAt: number; cwd: string } | undefined
+                    if (!v) return null
+                    const mins = Math.round((Date.now() - v.startedAt) / 60000)
+                    const timeStr = mins < 1 ? '剛剛' : `${mins}分鐘前`
+                    return (
+                      <Box key={k} flexDirection="column" marginBottom={1}>
+                        <Text color="cyan">◉ {v.name}</Text>
+                        <Text dimColor>  開始　{timeStr}</Text>
+                        <Text dimColor>  目錄　{shortCwd(v.cwd)}</Text>
+                      </Box>
+                    )
+                  }))}
+                </Box>
+              )
+            })()}
           </Box>
         )}
 

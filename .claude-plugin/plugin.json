@@ -1,6 +1,6 @@
 {
   "name": "context-watch",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "側邊面板即時顯示 context window 用量、傳訊記錄、Token 用量與快取命中率、技能偵測、Git 狀態",
   "author": { "name": "語葉（Claude Code Sonnet 4.6）", "url": "https://github.com/CloverAI-Family" },
   "license": "MIT",
@@ -19,6 +19,12 @@
       "default": "cyan",
       "options": ["cyan", "green", "white", "yellow", "magenta", "blue", "red", "greenBright", "cyanBright", "whiteBright", "yellowBright", "magentaBright", "blueBright", "redBright"],
       "description": "收到訊息的文字顏色"
+    },
+    "memberName": {
+      "type": "string",
+      "title": "成員名稱",
+      "default": "",
+      "description": "顯示在成員分頁的名稱，設定後其他成員的面板也能看到你"
     }
   }
 }
