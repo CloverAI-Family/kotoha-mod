@@ -93,7 +93,8 @@ export const register: Register = (on, options) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const ev = e as any
     const model: string = ev.model || ev.modelId || ev.modelName || ''
-    const sessionId: string = ev.sessionId || ev.id || ''
+    let sessionId = ''
+    try { sessionId = await $.session.id() } catch {}
     await update($, sessionInfo, () => ({ cwd: e.cwd, startedAt: Date.now(), model, sessionId }))
     try { await updateGit($, e.cwd) } catch {}
     return next(e)
