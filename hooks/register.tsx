@@ -265,11 +265,17 @@ export const register: Register = (on, options) => {
               <Box width={8}><Text dimColor>未提交</Text></Box>
               <Box><Text color={git.dirty > 0 ? 'yellow' : 'green'}>{git.dirty > 0 ? `${git.dirty} 個` : '已同步'}</Text></Box>
             </Box>
-            {git.dirtyFiles.map((f, i) => (
-              <Box key={String(i)} paddingLeft={2}>
-                <Text color="yellow">{f.slice(0, 44)}</Text>
-              </Box>
-            ))}
+            {git.dirtyFiles.map((f, i) => {
+              const status = f.slice(0, 2)
+              const path = f.slice(3).trim()
+              const shortPath = path.length > 36 ? '…' + path.slice(-35) : path
+              return (
+                <Box key={String(i)} paddingLeft={2} flexDirection="row">
+                  <Box width={4}><Text color="yellow">{status}</Text></Box>
+                  <Box><Text color="yellow">{shortPath}</Text></Box>
+                </Box>
+              )
+            })}
             <Text> </Text>
             <Text bold dimColor>最近 commit</Text>
             {git.log.length === 0
