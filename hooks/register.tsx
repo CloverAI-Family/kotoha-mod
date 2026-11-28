@@ -146,6 +146,13 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
+  on('session.end', async ($, _e, next) => {
+    if (memberName) {
+      try { await $.store.delete(`member:${memberName}`) } catch {}
+    }
+    return next(_e)
+  })
+
   on('command.run', { command: 'cw' }, async ($, _e) => {
     void $.ui.open({ id: PANE, title: 'Context Watch' })
     return { text: 'Context Watch 面板已開啟。' }
