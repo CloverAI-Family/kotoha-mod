@@ -96,10 +96,7 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     void $.ui.open({ id: PANE, title: 'Context Watch' })
     void $.command.register({ name: 'cw', description: '重新開啟 Context Watch 面板' })
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const ev = e as any
-    const model: string = ev.model || ev.modelId || ev.modelName || ''
-    await update($, sessionInfo, () => ({ cwd: e.cwd, startedAt: Date.now(), model, sessionId: '' }))
+    await update($, sessionInfo, () => ({ cwd: e.cwd, startedAt: Date.now(), model: '', sessionId: '' }))
     try { await updateGit($, e.cwd) } catch {}
     return next(e)
   })
@@ -174,8 +171,6 @@ export const register: Register = (on, options) => {
     const ctxState = await read($, ctx)
     const info = await read($, sessionInfo)
     const git = await read($, gitState)
-    let sid = ''
-    try { sid = await $.session.id() } catch {}
     const isDiaryDone = await read($, diaryDone)
 
     const visibleMsgs = msgList.slice(-10)
@@ -260,8 +255,6 @@ export const register: Register = (on, options) => {
           <Box flexDirection="column">
             <Text dimColor>目錄　{shortCwd(info.cwd)}</Text>
             <Text dimColor>開始　{info.startedAt > 0 ? formatTime(info.startedAt) : '—'}</Text>
-            <Text dimColor>模型　{info.model || '—'}</Text>
-            <Text dimColor>ID　　{sid ? sid.slice(-6) : '—'}</Text>
             <Text> </Text>
             <Text bold dimColor>Context Window</Text>
             <Text color={isDanger ? 'red' : pct > 0 ? 'green' : undefined}>
