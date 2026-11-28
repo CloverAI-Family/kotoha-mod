@@ -135,16 +135,10 @@ export const register: Register = (on, options) => {
       const info = await read($, sessionInfo)
       const gitCwd = info.cwd || await $.session.cwd()
       if (!info.cwd) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const sid: string = ($.session as any).id?.() || ''
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const mdl: string = ($.session as any).model?.() || ''
         await update($, sessionInfo, s => ({
           ...s,
           cwd: gitCwd,
           startedAt: s.startedAt || Date.now(),
-          sessionId: s.sessionId || sid,
-          model: s.model || mdl,
         }))
       }
       await updateGit($, gitCwd)
