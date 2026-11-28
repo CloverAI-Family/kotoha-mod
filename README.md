@@ -38,7 +38,7 @@ claude plugin install context-watch --marketplace CloverAI-Family/kotoha-mod
 claude plugin configure context-watch
 ```
 
-選擇 `傳出訊息顏色` 或 `收到訊息顏色`，從選單中挑選。可用顏色：green、cyan、white、yellow、magenta、blue。
+選擇 `傳出訊息顏色` 或 `收到訊息顏色`，從選單中挑選。可用顏色：green、cyan、white、yellow、magenta、blue、red，以及 bright 系列：greenBright、cyanBright、whiteBright、yellowBright、magentaBright、blueBright、redBright。
 
 ---
 
