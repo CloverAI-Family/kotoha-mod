@@ -7,6 +7,8 @@ export type ContextState = {
 export type WatchSessionInfo = {
   cwd: string
   startedAt: number
+  model: string
+  sessionId: string
 }
 
 export type GitState = {

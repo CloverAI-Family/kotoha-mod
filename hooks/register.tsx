@@ -30,8 +30,8 @@ const tab = atom(
 
 const sessionInfo = atom(
   { plugin: 'context-watch', key: 'sessionInfo' } as const,
-  { cwd: '', startedAt: 0 } as WatchSessionInfo,
-  { shape: 'sessionInfo-1' },
+  { cwd: '', startedAt: 0, model: '', sessionId: '' } as WatchSessionInfo,
+  { shape: 'sessionInfo-2' },
 )
 
 const gitState = atom(
@@ -90,7 +90,11 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     void $.ui.open({ id: PANE, title: 'Context Watch' })
     void $.command.register({ name: 'cw', description: '重新開啟 Context Watch 面板' })
-    await update($, sessionInfo, () => ({ cwd: e.cwd, startedAt: Date.now() }))
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ev = e as any
+    const model: string = ev.model || ev.modelId || ev.modelName || ''
+    const sessionId: string = ev.sessionId || ev.id || ''
+    await update($, sessionInfo, () => ({ cwd: e.cwd, startedAt: Date.now(), model, sessionId }))
     try { await updateGit($, e.cwd) } catch {}
     return next(e)
   })
@@ -131,7 +135,17 @@ export const register: Register = (on, options) => {
       const info = await read($, sessionInfo)
       const gitCwd = info.cwd || await $.session.cwd()
       if (!info.cwd) {
-        await update($, sessionInfo, s => ({ ...s, cwd: gitCwd, startedAt: s.startedAt || Date.now() }))
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const sid: string = ($.session as any).id?.() || ''
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const mdl: string = ($.session as any).model?.() || ''
+        await update($, sessionInfo, s => ({
+          ...s,
+          cwd: gitCwd,
+          startedAt: s.startedAt || Date.now(),
+          sessionId: s.sessionId || sid,
+          model: s.model || mdl,
+        }))
       }
       await updateGit($, gitCwd)
     } catch {}
@@ -243,6 +257,8 @@ export const register: Register = (on, options) => {
           <Box flexDirection="column">
             <Text dimColor>目錄　{shortCwd(info.cwd)}</Text>
             <Text dimColor>開始　{info.startedAt > 0 ? formatTime(info.startedAt) : '—'}</Text>
+            <Text dimColor>模型　{info.model || '—'}</Text>
+            <Text dimColor>ID　　{info.sessionId ? info.sessionId.slice(-6) : '—'}</Text>
             <Text> </Text>
             <Text bold dimColor>Context Window</Text>
             <Text color={isDanger ? 'red' : pct > 0 ? 'green' : undefined}>
