@@ -23,14 +23,6 @@ export type MessageEntry = {
   at: number
 }
 
-export type UsageEntry = {
-  model: string
-  input: number
-  output: number
-  cacheRead: number
-  cacheCreate: number
-  at: number
-}
 
 declare module 'claude-code' {
   interface PluginState {
@@ -40,7 +32,6 @@ declare module 'claude-code' {
       expanded: Shaped<number[]>
       tab: Shaped<string>
       sessionInfo: Shaped<WatchSessionInfo>
-      usageLog: Shaped<UsageEntry[]>
       skillCounts: Shaped<Record<string, number>>
       sessionSkills: Shaped<string[]>
       gitState: Shaped<GitState>

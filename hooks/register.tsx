@@ -1,6 +1,6 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
-import type { ContextState, MessageEntry, WatchSessionInfo, UsageEntry, GitState } from '../types'
+import type { ContextState, MessageEntry, WatchSessionInfo, GitState } from '../types'
 
 const PANE = 'context-watch'
 
@@ -34,11 +34,6 @@ const sessionInfo = atom(
   { shape: 'sessionInfo-1' },
 )
 
-const usageLog = atom(
-  { plugin: 'context-watch', key: 'usageLog' } as const,
-  [] as UsageEntry[],
-  { shape: 'usageLog-1' },
-)
 
 const skillCounts = atom(
   { plugin: 'context-watch', key: 'skillCounts' } as const,
@@ -126,7 +121,6 @@ export const register: Register = (on, options) => {
     void $.command.register({ name: 'cw', description: '重新開啟 Context Watch 面板' })
     await update($, sessionInfo, () => ({ cwd: e.cwd, startedAt: Date.now() }))
     await update($, sessionSkills, () => [])
-    await update($, usageLog, () => [])
     try {
       const gitCwd = e.cwd
       const [branchRes, statusRes, logRes] = await Promise.all([
@@ -174,18 +168,6 @@ export const register: Register = (on, options) => {
   })
 
   on('turn.complete', async ($, e, next) => {
-    const u = e.usage
-    if (u) {
-      const entry: UsageEntry = {
-        model: u.model,
-        input: u.input_tokens,
-        output: u.output_tokens,
-        cacheRead: u.cache_read_input_tokens ?? 0,
-        cacheCreate: u.cache_creation_input_tokens ?? 0,
-        at: Date.now(),
-      }
-      await update($, usageLog, list => [...list.slice(-9), entry])
-    }
     try {
       const infoCwd = (await read($, sessionInfo)).cwd
       const gitCwd = infoCwd || await $.session.cwd()
@@ -237,7 +219,6 @@ export const register: Register = (on, options) => {
     const currentTab = await read($, tab)
     const ctxState = await read($, ctx)
     const info = await read($, sessionInfo)
-    const usageEntries = await read($, usageLog)
     const counts = await read($, skillCounts)
     const detectedSkills = await read($, sessionSkills)
     const git = await read($, gitState)
@@ -266,13 +247,6 @@ export const register: Register = (on, options) => {
             onPress={async () => { await update($, tab, () => 'window') }}
           >
             <Text color="cyan">{currentTab === 'window' ? '▸ 視窗資訊' : '視窗資訊'}</Text>
-          </Button>
-          <Text>  </Text>
-          <Button
-            key="tab-usage"
-            onPress={async () => { await update($, tab, () => 'usage') }}
-          >
-            <Text color="cyan">{currentTab === 'usage' ? '▸ 用量' : '用量'}</Text>
           </Button>
           <Text>  </Text>
           <Button
@@ -337,57 +311,6 @@ export const register: Register = (on, options) => {
                 >
                   <Text color="yellow">清除</Text>
                 </Button>
-              </Box>
-            )}
-          </Box>
-        )}
-
-        {/* 用量記錄分頁 */}
-        {currentTab === 'usage' && (
-          <Box flexDirection="column">
-            {usageEntries.length === 0 ? (
-              <Text dimColor>尚無用量記錄</Text>
-            ) : (
-              <Box flexDirection="column">
-                {(() => {
-                  const grouped: Array<{ model: string; input: number; output: number; cacheRead: number }> = []
-                  for (const u of usageEntries) {
-                    const last = grouped[grouped.length - 1]
-                    if (last && last.model === u.model) {
-                      last.input += u.input
-                      last.output += u.output
-                      last.cacheRead += u.cacheRead
-                    } else {
-                      grouped.push({ model: u.model, input: u.input, output: u.output, cacheRead: u.cacheRead })
-                    }
-                  }
-                  return grouped.map((g, i) => {
-                    const totalTokens = g.input + g.cacheRead
-                    const cachePct = totalTokens > 0 ? Math.round(g.cacheRead / totalTokens * 100) : 0
-                    const out = Math.round(g.output / 1000)
-                    return (
-                      <Box key={String(i)} flexDirection="row">
-                        <Box width={16}><Text color="green">{shortModel(g.model)}</Text></Box>
-                        <Box width={12}><Text color="green">命中 {cachePct}%</Text></Box>
-                        <Box><Text color="green">▼ {out}k</Text></Box>
-                      </Box>
-                    )
-                  })
-                })()}
-                <Text dimColor>──────────────────────</Text>
-                {(() => {
-                  const sumOut = Math.round(usageEntries.reduce((s, u) => s + u.output, 0) / 1000)
-                  const sumRead = usageEntries.reduce((s, u) => s + u.cacheRead, 0)
-                  const sumIn = usageEntries.reduce((s, u) => s + u.input, 0)
-                  const totalPct = (sumIn + sumRead) > 0 ? Math.round(sumRead / (sumIn + sumRead) * 100) : 0
-                  return (
-                    <Box flexDirection="row">
-                      <Box width={16}><Text color="green">合計</Text></Box>
-                      <Box width={12}><Text color="green">命中 {totalPct}%</Text></Box>
-                      <Box><Text color="green">▼ {sumOut}k</Text></Box>
-                    </Box>
-                  )
-                })()}
               </Box>
             )}
           </Box>
