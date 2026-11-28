@@ -19,6 +19,6 @@
       "default": "cyan",
       "options": ["cyan", "green", "white", "yellow", "magenta", "blue", "red", "greenBright", "cyanBright", "whiteBright", "yellowBright", "magentaBright", "blueBright", "redBright"],
       "description": "收到訊息的文字顏色"
-    },
+    }
   }
 }
