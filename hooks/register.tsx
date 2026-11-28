@@ -34,19 +34,6 @@ const sessionInfo = atom(
   { shape: 'sessionInfo-1' },
 )
 
-
-const skillCounts = atom(
-  { plugin: 'context-watch', key: 'skillCounts' } as const,
-  {} as Record<string, number>,
-  { shape: 'skillCounts-1' },
-)
-
-const sessionSkills = atom(
-  { plugin: 'context-watch', key: 'sessionSkills' } as const,
-  [] as string[],
-  { shape: 'sessionSkills-1' },
-)
-
 const gitState = atom(
   { plugin: 'context-watch', key: 'gitState' } as const,
   { branch: '', dirty: 0, dirtyFiles: [], log: [] } as GitState,
@@ -58,20 +45,6 @@ const notified70 = atom(
   false,
   { shape: 'notified70-1' },
 )
-
-const SKILL_SIGNALS: Array<[string, string]> = [
-  ['記憶/s2-diary', 's2-diary'],
-  ['記憶/s4-compress', 's4-compress'],
-  ['記憶/s5-checkpoint', 's5-checkpoint'],
-  ['交付/z2-output-fitness', 'Z2提醒'],
-  ['品質/b1-output-review', 'b1-output-review'],
-  ['本地技能/seiryu-legacy', 'seiryu-legacy'],
-  ['本地技能/seiryu-checkpoint', 'seiryu-checkpoint'],
-  ['本地技能/seiryu-load', 'seiryu-load'],
-  ['本地技能/plugin-authoring', 'plugin-authoring'],
-  ['防禦/g2-mode-switch', 'g2-mode-switch'],
-  ['防禦/g3-memory-protect', 'g3-memory-protect'],
-]
 
 function bar(pct: number): string {
   const filled = Math.round(pct * 0.4)
@@ -97,42 +70,28 @@ function shortCwd(cwd: string): string {
   return parts.slice(-2).join('/')
 }
 
-function shortModel(model: string): string {
-  return model.replace(/^claude-/, '').slice(0, 14)
-}
-
-function shortSkill(id: string): string {
-  const name = id.includes('/') ? id.split('/')[1] ?? id : id
-  return name.length > 18 ? name.slice(0, 18) : name
-}
-
-// GIT_CWD: 由 session.start 的 e.cwd 動態取得，不再硬編碼
-
-function skillCategory(id: string): string {
-  const cat = id.includes('/') ? id.split('/')[0] ?? '' : ''
-  return cat === '本地技能' ? '本地' : cat
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function updateGit($: any, cwd: string) {
+  const [branchRes, statusRes, logRes] = await Promise.all([
+    $.process.run(['git', 'branch', '--show-current'], { cwd }),
+    $.process.run(['git', 'status', '--short'], { cwd }),
+    $.process.run(['git', 'log', '--oneline', '-5'], { cwd }),
+  ])
+  const branch = branchRes.exitCode === 0 ? branchRes.stdout.trim() : '—'
+  const dirtyLines = statusRes.exitCode === 0 ? statusRes.stdout.trim().split('\n').filter((l: string) => l.trim()) : []
+  const logLines = logRes.exitCode === 0 ? logRes.stdout.trim().split('\n').filter((l: string) => l.trim()).slice(0, 5) : []
+  await update($, gitState, () => ({ branch, dirty: dirtyLines.length, dirtyFiles: dirtyLines, log: logLines }))
 }
 
 export const register: Register = (on, options) => {
   const outColor = (options?.outColor as string) || 'green'
   const inColor = (options?.inColor as string) || 'cyan'
+
   on('session.start', async ($, e, next) => {
     void $.ui.open({ id: PANE, title: 'Context Watch' })
     void $.command.register({ name: 'cw', description: '重新開啟 Context Watch 面板' })
     await update($, sessionInfo, () => ({ cwd: e.cwd, startedAt: Date.now() }))
-    await update($, sessionSkills, () => [])
-    try {
-      const gitCwd = e.cwd
-      const [branchRes, statusRes, logRes] = await Promise.all([
-        $.process.run(['git', 'branch', '--show-current'], { cwd: gitCwd }),
-        $.process.run(['git', 'status', '--short'], { cwd: gitCwd }),
-        $.process.run(['git', 'log', '--oneline', '-5'], { cwd: gitCwd }),
-      ])
-      const branch = branchRes.exitCode === 0 ? branchRes.stdout.trim() : '—'
-      const dirtyLines = statusRes.exitCode === 0 ? statusRes.stdout.trim().split('\n').filter((l: string) => l.trim()) : []
-      const logLines = logRes.exitCode === 0 ? logRes.stdout.trim().split('\n').filter((l: string) => l.trim()).slice(0, 5) : []
-      await update($, gitState, () => ({ branch, dirty: dirtyLines.length, dirtyFiles: dirtyLines, log: logLines }))
-    } catch {}
+    try { await updateGit($, e.cwd) } catch {}
     return next(e)
   })
 
@@ -171,29 +130,7 @@ export const register: Register = (on, options) => {
     try {
       const infoCwd = (await read($, sessionInfo)).cwd
       const gitCwd = infoCwd || await $.session.cwd()
-      const [branchRes, statusRes, logRes] = await Promise.all([
-        $.process.run(['git', 'branch', '--show-current'], { cwd: gitCwd }),
-        $.process.run(['git', 'status', '--short'], { cwd: gitCwd }),
-        $.process.run(['git', 'log', '--oneline', '-5'], { cwd: gitCwd }),
-      ])
-      const branch = branchRes.exitCode === 0 ? branchRes.stdout.trim() : '—'
-      const dirtyLines = statusRes.exitCode === 0 ? statusRes.stdout.trim().split('\n').filter((l: string) => l.trim()) : []
-      const logLines = logRes.exitCode === 0 ? logRes.stdout.trim().split('\n').filter((l: string) => l.trim()).slice(0, 5) : []
-      await update($, gitState, () => ({ branch, dirty: dirtyLines.length, dirtyFiles: dirtyLines, log: logLines }))
-    } catch {}
-    try {
-      const composed = await $.prompt.compose()
-      const fullText = composed.sections.map(s => s.text).join('\n')
-      const detected: string[] = []
-      for (const [skillId, signal] of SKILL_SIGNALS) {
-        if (fullText.includes(signal)) detected.push(skillId)
-      }
-      if (detected.length > 0) {
-        await update($, sessionSkills, cur => {
-          const merged = new Set([...cur, ...detected])
-          return Array.from(merged)
-        })
-      }
+      await updateGit($, gitCwd)
     } catch {}
     return next(e)
   })
@@ -219,8 +156,6 @@ export const register: Register = (on, options) => {
     const currentTab = await read($, tab)
     const ctxState = await read($, ctx)
     const info = await read($, sessionInfo)
-    const counts = await read($, skillCounts)
-    const detectedSkills = await read($, sessionSkills)
     const git = await read($, gitState)
 
     const visibleMsgs = msgList.slice(-10)
@@ -235,31 +170,15 @@ export const register: Register = (on, options) => {
       <Box flexDirection="column" paddingX={1} paddingY={1}>
         {/* 分頁切換列 */}
         <Box flexDirection="row" marginBottom={1}>
-          <Button
-            key="tab-msgs"
-            onPress={async () => { await update($, tab, () => 'msgs') }}
-          >
+          <Button key="tab-msgs" onPress={async () => { await update($, tab, () => 'msgs') }}>
             <Text color="cyan">{currentTab === 'msgs' ? '▸ 傳訊' : '傳訊'}</Text>
           </Button>
           <Text>  </Text>
-          <Button
-            key="tab-window"
-            onPress={async () => { await update($, tab, () => 'window') }}
-          >
+          <Button key="tab-window" onPress={async () => { await update($, tab, () => 'window') }}>
             <Text color="cyan">{currentTab === 'window' ? '▸ 視窗資訊' : '視窗資訊'}</Text>
           </Button>
           <Text>  </Text>
-          <Button
-            key="tab-skills"
-            onPress={async () => { await update($, tab, () => 'skills') }}
-          >
-            <Text color="cyan">{currentTab === 'skills' ? '▸ 技能' : '技能'}</Text>
-          </Button>
-          <Text>  </Text>
-          <Button
-            key="tab-git"
-            onPress={async () => { await update($, tab, () => 'git') }}
-          >
+          <Button key="tab-git" onPress={async () => { await update($, tab, () => 'git') }}>
             <Text color="cyan">{currentTab === 'git' ? '▸ Git' : 'Git'}</Text>
           </Button>
         </Box>
@@ -334,6 +253,7 @@ export const register: Register = (on, options) => {
             {pct === 0 && <Text dimColor>等待讀取…</Text>}
           </Box>
         )}
+
         {/* Git 分頁 */}
         {currentTab === 'git' && (
           <Box flexDirection="column">
@@ -358,50 +278,6 @@ export const register: Register = (on, options) => {
                   <Text key={String(i)} dimColor>{line.slice(0, 42)}</Text>
                 ))
             }
-          </Box>
-        )}
-
-        {/* 技能分頁 */}
-        {currentTab === 'skills' && (
-          <Box flexDirection="column">
-            <Box flexDirection="column">
-                <Text bold dimColor>本 session 偵測</Text>
-                {SKILL_SIGNALS.map(([id]) => {
-                  const isLoaded = detectedSkills.includes(id)
-                  return (
-                    <Box key={id} flexDirection="row">
-                      <Box width={8}><Text dimColor>{skillCategory(id)}</Text></Box>
-                      <Box width={22}><Text dimColor={!isLoaded}>{shortSkill(id)}</Text></Box>
-                      <Box><Text color={isLoaded ? 'green' : undefined} dimColor={!isLoaded}>{isLoaded ? '已載入' : '—'}</Text></Box>
-                    </Box>
-                  )
-                })}
-                <Text> </Text>
-                <Text bold dimColor>累計使用次數</Text>
-                {Object.keys(counts).length === 0 ? (
-                  <Text dimColor>— 找不到 CSV</Text>
-                ) : (
-                  <Box flexDirection="column">
-                    <Box flexDirection="row">
-                      <Box width={8}><Text dimColor>類別</Text></Box>
-                      <Box width={22}><Text dimColor>技能</Text></Box>
-                      <Box><Text dimColor>次數</Text></Box>
-                    </Box>
-                    <Text dimColor>{'─'.repeat(32)}</Text>
-                    {Object.entries(counts)
-                      .sort((a, b) => b[1] - a[1])
-                      .slice(0, 12)
-                      .map(([id, n]) => (
-                        <Box key={id} flexDirection="row">
-                          <Box width={8}><Text dimColor>{skillCategory(id)}</Text></Box>
-                          <Box width={22}><Text>{shortSkill(id)}</Text></Box>
-                          <Box><Text color="cyan">{n}次</Text></Box>
-                        </Box>
-                      ))
-                    }
-                  </Box>
-                )}
-            </Box>
           </Box>
         )}
       </Box>

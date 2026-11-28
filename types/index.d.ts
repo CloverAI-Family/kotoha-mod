@@ -32,8 +32,6 @@ declare module 'claude-code' {
       expanded: Shaped<number[]>
       tab: Shaped<string>
       sessionInfo: Shaped<WatchSessionInfo>
-      skillCounts: Shaped<Record<string, number>>
-      sessionSkills: Shaped<string[]>
       gitState: Shaped<GitState>
       notified70: Shaped<boolean>
     }
