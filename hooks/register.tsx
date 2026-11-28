@@ -128,8 +128,11 @@ export const register: Register = (on, options) => {
 
   on('turn.complete', async ($, e, next) => {
     try {
-      const infoCwd = (await read($, sessionInfo)).cwd
-      const gitCwd = infoCwd || await $.session.cwd()
+      const info = await read($, sessionInfo)
+      const gitCwd = info.cwd || await $.session.cwd()
+      if (!info.cwd) {
+        await update($, sessionInfo, s => ({ ...s, cwd: gitCwd, startedAt: s.startedAt || Date.now() }))
+      }
       await updateGit($, gitCwd)
     } catch {}
     return next(e)
