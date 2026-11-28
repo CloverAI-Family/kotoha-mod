@@ -187,7 +187,8 @@ export const register: Register = (on, options) => {
       await update($, usageLog, list => [...list.slice(-9), entry])
     }
     try {
-      const gitCwd = (await read($, sessionInfo)).cwd
+      const infoCwd = (await read($, sessionInfo)).cwd
+      const gitCwd = infoCwd || await $.session.cwd()
       const [branchRes, statusRes, logRes] = await Promise.all([
         $.process.run(['git', 'branch', '--show-current'], { cwd: gitCwd }),
         $.process.run(['git', 'status', '--short'], { cwd: gitCwd }),
