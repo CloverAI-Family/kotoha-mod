@@ -276,14 +276,6 @@ export const register: Register = (on, options) => {
                 </Box>
               )
             })}
-            <Text> </Text>
-            <Text bold dimColor>最近 commit</Text>
-            {git.log.length === 0
-              ? <Text dimColor>讀取中…</Text>
-              : git.log.map((line, i) => (
-                  <Text key={String(i)} dimColor>{line.slice(0, 42)}</Text>
-                ))
-            }
           </Box>
         )}
       </Box>
