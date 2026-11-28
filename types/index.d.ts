@@ -36,6 +36,7 @@ declare module 'claude-code' {
       sessionInfo: Shaped<WatchSessionInfo>
       gitState: Shaped<GitState>
       notified70: Shaped<boolean>
+      diaryDone: Shaped<boolean>
     }
   }
 }

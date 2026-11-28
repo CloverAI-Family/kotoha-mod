@@ -46,6 +46,12 @@ const notified70 = atom(
   { shape: 'notified70-1' },
 )
 
+const diaryDone = atom(
+  { plugin: 'context-watch', key: 'diaryDone' } as const,
+  false,
+  { shape: 'diaryDone-1' },
+)
+
 function bar(pct: number): string {
   const filled = Math.round(pct * 0.4)
   return '█'.repeat(filled) + '░'.repeat(40 - filled)
@@ -114,6 +120,7 @@ export const register: Register = (on, options) => {
       await update($, notified70, () => true)
     } else if (pct < 70 && wasNotified) {
       await update($, notified70, () => false)
+      await update($, diaryDone, () => false)
     }
     return next(e)
   })
@@ -169,6 +176,7 @@ export const register: Register = (on, options) => {
     const git = await read($, gitState)
     let sid = ''
     try { sid = await $.session.id() } catch {}
+    const isDiaryDone = await read($, diaryDone)
 
     const visibleMsgs = msgList.slice(-10)
     const offset = msgList.length - visibleMsgs.length
@@ -262,7 +270,14 @@ export const register: Register = (on, options) => {
             <Text dimColor>{used} / {total}</Text>
             <Text> </Text>
             {isDanger && <Text color="red">🔴 壓縮點（83%）</Text>}
-            {!isDanger && pct >= 70 && <Text color="green">📝 建議寫日記（70%）</Text>}
+            {!isDanger && pct >= 70 && !isDiaryDone && (
+              <Box flexDirection="row">
+                <Text color="green">📝 建議寫日記（70%） </Text>
+                <Button key="diary-done" onPress={async () => { await update($, diaryDone, () => true) }}>
+                  <Text color="green">✓</Text>
+                </Button>
+              </Box>
+            )}
             {!isDanger && pct > 0 && pct < 70 && <Text dimColor>正常</Text>}
             {pct === 0 && <Text dimColor>等待讀取…</Text>}
           </Box>
