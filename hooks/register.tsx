@@ -112,7 +112,9 @@ function skillCategory(id: string): string {
   return cat === '本地技能' ? '本地' : cat
 }
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  const outColor = (options?.outColor as string) || 'green'
+  const inColor = (options?.inColor as string) || 'cyan'
   on('session.start', async ($, e, next) => {
     void $.ui.open({ id: PANE, title: 'Context Watch' })
     void $.command.register({ name: 'cw', description: '重新開啟 Context Watch 面板' })
@@ -284,8 +286,7 @@ export const register: Register = on => {
                   const isOpen = expandedIdxs.includes(idx)
                   const isOut = m.direction === 'out'
                   const arrow = isOut ? '→' : '←'
-                  // 傳出綠色、收到青色。可改為任何 ink 支援的顏色字串（'white'、'yellow'、'magenta' 等）
-                  const msgColor = isOut ? 'green' : 'cyan'
+                  const msgColor = isOut ? outColor : inColor
                   const label = `${arrow} ${m.peer}`
                   return (
                     <Box key={String(idx)} flexDirection="column">

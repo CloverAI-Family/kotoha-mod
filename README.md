@@ -32,14 +32,13 @@ claude plugin install context-watch --marketplace CloverAI-Family/kotoha-mod
 
 ## 自訂傳訊顏色
 
-傳出訊息預設**綠色**，收到訊息預設**青色**。如需更改，編輯 `hooks/register.tsx` 裡的這兩行：
+傳出訊息預設**綠色**，收到訊息預設**青色**。每個安裝的人可以各自設定，互不影響：
 
-```typescript
-// 傳出綠色、收到青色。可改為任何 ink 支援的顏色字串
-const msgColor = isOut ? 'green' : 'cyan'
+```
+claude plugin configure context-watch
 ```
 
-可用顏色：`'white'`、`'yellow'`、`'magenta'`、`'blue'`、`'red'` 等（ink 標準色名）。
+選擇 `傳出訊息顏色` 或 `收到訊息顏色`，從選單中挑選。可用顏色：green、cyan、white、yellow、magenta、blue。
 
 ---
 
