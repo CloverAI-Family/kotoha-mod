@@ -12,6 +12,7 @@ export type WatchSessionInfo = {
 export type GitState = {
   branch: string
   dirty: number
+  dirtyFiles: string[]
   log: string[]
 }
 

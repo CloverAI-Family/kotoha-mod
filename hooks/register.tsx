@@ -54,7 +54,7 @@ const sessionSkills = atom(
 
 const gitState = atom(
   { plugin: 'context-watch', key: 'gitState' } as const,
-  { branch: '', dirty: 0, log: [] } as GitState,
+  { branch: '', dirty: 0, dirtyFiles: [], log: [] } as GitState,
   { shape: 'gitState-1' },
 )
 
@@ -137,7 +137,7 @@ export const register: Register = (on, options) => {
       const branch = branchRes.exitCode === 0 ? branchRes.stdout.trim() : '—'
       const dirtyLines = statusRes.exitCode === 0 ? statusRes.stdout.trim().split('\n').filter((l: string) => l.trim()) : []
       const logLines = logRes.exitCode === 0 ? logRes.stdout.trim().split('\n').filter((l: string) => l.trim()).slice(0, 5) : []
-      await update($, gitState, () => ({ branch, dirty: dirtyLines.length, log: logLines }))
+      await update($, gitState, () => ({ branch, dirty: dirtyLines.length, dirtyFiles: dirtyLines, log: logLines }))
     } catch {}
     return next(e)
   })
@@ -197,7 +197,7 @@ export const register: Register = (on, options) => {
       const branch = branchRes.exitCode === 0 ? branchRes.stdout.trim() : '—'
       const dirtyLines = statusRes.exitCode === 0 ? statusRes.stdout.trim().split('\n').filter((l: string) => l.trim()) : []
       const logLines = logRes.exitCode === 0 ? logRes.stdout.trim().split('\n').filter((l: string) => l.trim()).slice(0, 5) : []
-      await update($, gitState, () => ({ branch, dirty: dirtyLines.length, log: logLines }))
+      await update($, gitState, () => ({ branch, dirty: dirtyLines.length, dirtyFiles: dirtyLines, log: logLines }))
     } catch {}
     try {
       const composed = await $.prompt.compose()
@@ -420,8 +420,13 @@ export const register: Register = (on, options) => {
             </Box>
             <Box flexDirection="row">
               <Box width={8}><Text dimColor>未提交</Text></Box>
-              <Box><Text color={git.dirty > 0 ? 'yellow' : 'green'}>{git.dirty > 0 ? `${git.dirty} 個檔案` : '已同步'}</Text></Box>
+              <Box><Text color={git.dirty > 0 ? 'yellow' : 'green'}>{git.dirty > 0 ? `${git.dirty} 個` : '已同步'}</Text></Box>
             </Box>
+            {git.dirtyFiles.map((f, i) => (
+              <Box key={String(i)} paddingLeft={2}>
+                <Text color="yellow">{f.slice(0, 44)}</Text>
+              </Box>
+            ))}
             <Text> </Text>
             <Text bold dimColor>最近 commit</Text>
             {git.log.length === 0
